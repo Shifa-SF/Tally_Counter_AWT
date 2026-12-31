@@ -2,9 +2,6 @@
 import java.awt.*;
 import java.awt.event.*;
 import java.awt.image.BufferedImage;
-import javax.imageio.ImageIO;
-import java.io.File;
-import java.io.IOException;
 
 public class CounterApp extends Frame {
 
@@ -17,8 +14,7 @@ public class CounterApp extends Frame {
         setLocationRelativeTo(null);
         setResizable(false);
 
-        CounterPanel panel = new CounterPanel();
-        add(panel);
+        add(new CounterPanel());
 
         addWindowListener(new WindowAdapter() {
             public void windowClosing(WindowEvent e) {
@@ -29,28 +25,34 @@ public class CounterApp extends Frame {
         setVisible(true);
     }
 
-    class CounterPanel extends Canvas
-            implements MouseListener, MouseMotionListener {
+    class CounterPanel extends Canvas {
 
-        BufferedImage backgroundImage;
+        int mouseX = -1, mouseY = -1;
         BufferedImage buffer;
-
-        int mouseX = -1;
-        int mouseY = -1;
 
         CounterPanel() {
 
             setBackground(new Color(10, 14, 28));
 
-            try {
-                backgroundImage =
-                    ImageIO.read(new File("background.jpg"));
-            } catch (IOException e) {
-                System.out.println("Background image not found.");
-            }
+            addMouseListener(new MouseAdapter() {
+                public void mouseClicked(MouseEvent e) {
+                    handleClick(e);
+                }
 
-            addMouseListener(this);
-            addMouseMotionListener(this);
+                public void mouseExited(MouseEvent e) {
+                    mouseX = -1;
+                    mouseY = -1;
+                    repaint();
+                }
+            });
+
+            addMouseMotionListener(new MouseMotionAdapter() {
+                public void mouseMoved(MouseEvent e) {
+                    mouseX = e.getX();
+                    mouseY = e.getY();
+                    repaint();
+                }
+            });
         }
 
         @Override
@@ -69,8 +71,7 @@ public class CounterApp extends Frame {
                 buffer.getHeight() != height) {
 
                 buffer = new BufferedImage(
-                    width, height,
-                    BufferedImage.TYPE_INT_ARGB
+                    width, height, BufferedImage.TYPE_INT_ARGB
                 );
             }
 
@@ -81,344 +82,148 @@ public class CounterApp extends Frame {
                 RenderingHints.VALUE_ANTIALIAS_ON
             );
 
-            // Background image
-            if (backgroundImage != null) {
-
-                g2.drawImage(
-                    backgroundImage,
-                    0, 0, width, height, this
-                );
-
-            } else {
-
-                g2.setColor(new Color(10, 14, 28));
-                g2.fillRect(0, 0, width, height);
-            }
-
-            // Dark overlay
-            g2.setColor(new Color(5, 8, 20, 190));
+            // Background
+            g2.setColor(new Color(10, 14, 28));
             g2.fillRect(0, 0, width, height);
 
-            // Glass effect card
-            int cardWidth = 550;
-            int cardHeight = 650;
-
-            int cardX = (width - cardWidth) / 2;
-            int cardY = (height - cardHeight) / 2;
+            // Glass card
+            int cardX = (width - 550) / 2;
+            int cardY = (height - 650) / 2;
 
             g2.setColor(new Color(255, 255, 255, 25));
-
-            g2.fillRoundRect(
-                cardX, cardY,
-                cardWidth, cardHeight,
-                25, 25
-            );
+            g2.fillRoundRect(cardX, cardY, 550, 650, 25, 25);
 
             g2.setColor(new Color(255, 255, 255, 100));
-
-            g2.setStroke(new BasicStroke(1));
-
-            g2.drawRoundRect(
-                cardX, cardY,
-                cardWidth, cardHeight,
-                25, 25
-            );
+            g2.drawRoundRect(cardX, cardY, 550, 650, 25, 25);
 
             // Title
             g2.setColor(Color.WHITE);
+            g2.setFont(new Font("Arial", Font.BOLD, 38));
 
-            g2.setFont(
-                new Font("Arial", Font.BOLD, 38)
-            );
-
-            drawCenter(
-                g2,
-                "DIGITAL COUNTER",
-                width / 2,
-                cardY + 65
-            );
+            drawCenter(g2, "DIGITAL COUNTER",
+                    width / 2, cardY + 65);
 
             // Subtitle
-            g2.setFont(
-                new Font("Arial", Font.PLAIN, 17)
-            );
+            g2.setFont(new Font("Arial", Font.PLAIN, 17));
 
-            drawCenter(
-                g2,
-                "A simple counting experience",
-                width / 2,
-                cardY + 105
-            );
+            drawCenter(g2, "A simple counting experience",
+                    width / 2, cardY + 105);
 
             // Number display
             int displayX = cardX + 70;
             int displayY = cardY + 150;
-            int displayWidth = cardWidth - 140;
-            int displayHeight = 145;
 
             g2.setColor(new Color(8, 16, 35));
-
-            g2.fillRoundRect(
-                displayX, displayY,
-                displayWidth, displayHeight,
-                18, 18
-            );
-
-            // Display counter number
-            g2.setFont(
-                new Font("Arial", Font.BOLD, 75)
-            );
+            g2.fillRoundRect(displayX, displayY, 410, 145, 18, 18);
 
             String number = String.valueOf(count);
 
+            g2.setFont(new Font("Arial", Font.BOLD, 75));
+
             FontMetrics fm = g2.getFontMetrics();
 
-            int numberX =
-                (width - fm.stringWidth(number)) / 2;
-
+            int numberX = (width - fm.stringWidth(number)) / 2;
             int numberY = displayY + 100;
 
-            // Number glow effect
-            g2.setColor(
-                new Color(0, 255, 240, 70)
-            );
+            // Number glow
+            g2.setColor(new Color(0, 255, 240, 70));
+            g2.drawString(number, numberX - 2, numberY);
 
-            g2.drawString(
-                number,
-                numberX - 2,
-                numberY
-            );
+            g2.setColor(new Color(0, 255, 240));
+            g2.drawString(number, numberX, numberY);
 
-            // Actual number
-            g2.setColor(
-                new Color(0, 255, 240)
-            );
-
-            g2.drawString(
-                number,
-                numberX,
-                numberY
-            );
-
-            // Button positions
+            // Buttons
             int buttonY = cardY + 390;
 
-            int buttonWidth = 115;
-            int buttonHeight = 60;
+            drawButton(g2, cardX + 70, buttonY,
+                    "-", new Color(230, 70, 95));
 
-            int minusX = cardX + 70;
-            int resetX = cardX + 217;
-            int plusX = cardX + 365;
+            drawButton(g2, cardX + 217, buttonY,
+                    "RESET", new Color(115, 85, 225));
 
-            // Minus button
-            drawButton(
-                g2,
-                minusX, buttonY,
-                buttonWidth, buttonHeight,
-                "-",
-                new Color(230, 70, 95)
-            );
+            drawButton(g2, cardX + 365, buttonY,
+                    "+", new Color(0, 220, 190));
 
-            // Reset button
-            drawButton(
-                g2,
-                resetX, buttonY,
-                buttonWidth, buttonHeight,
-                "RESET",
-                new Color(115, 85, 225)
-            );
-
-            // Plus button
-            drawButton(
-                g2,
-                plusX, buttonY,
-                buttonWidth, buttonHeight,
-                "+",
-                new Color(0, 220, 190)
-            );
-
-            // Status message
+            // Status
             g2.setColor(Color.WHITE);
+            g2.setFont(new Font("Arial", Font.PLAIN, 17));
 
-            g2.setFont(
-                new Font("Arial", Font.PLAIN, 17)
-            );
+            String status = count == 0
+                    ? "Counter is at zero!"
+                    : "Counter updated successfully!";
 
-            String status;
-
-            if (count == 0) {
-                status = "Counter is at zero!";
-            } else {
-                status = "Counter updated successfully!";
-            }
-
-            drawCenter(
-                g2,
-                status,
-                width / 2,
-                cardY + 520
-            );
+            drawCenter(g2, status, width / 2, cardY + 520);
 
             g2.dispose();
 
-            // Display the completed drawing
+            // Display drawing
             g.drawImage(buffer, 0, 0, this);
         }
 
-        // Center text method
-        void drawCenter(
-                Graphics2D g2,
-                String text,
-                int x,
-                int y) {
+        // Center text
+        void drawCenter(Graphics2D g2, String text, int x, int y) {
 
             FontMetrics fm = g2.getFontMetrics();
 
-            int textX =
-                x - fm.stringWidth(text) / 2;
-
-            g2.drawString(text, textX, y);
+            g2.drawString(text,
+                    x - fm.stringWidth(text) / 2, y);
         }
 
-        // Button drawing method
-        void drawButton(
-                Graphics2D g2,
-                int x, int y,
-                int w, int h,
-                String text,
-                Color color) {
+        // Draw buttons
+        void drawButton(Graphics2D g2, int x, int y,
+                        String text, Color color) {
 
-            boolean hover =
-                mouseX >= x && mouseX <= x + w &&
-                mouseY >= y && mouseY <= y + h;
+            int w = 115, h = 60;
 
-            if (hover) {
-                g2.setColor(color.brighter());
-            } else {
-                g2.setColor(color);
-            }
+            boolean hover = mouseX >= x && mouseX <= x + w
+                    && mouseY >= y && mouseY <= y + h;
 
-            g2.fillRoundRect(
-                x, y, w, h, 12, 12
-            );
+            g2.setColor(hover ? color.brighter() : color);
+            g2.fillRoundRect(x, y, w, h, 12, 12);
 
             g2.setColor(Color.WHITE);
+            g2.drawRoundRect(x, y, w, h, 12, 12);
 
-            g2.setStroke(
-                new BasicStroke(1.5f)
-            );
-
-            g2.drawRoundRect(
-                x, y, w, h, 12, 12
-            );
-
-            g2.setFont(
-                new Font("Arial", Font.BOLD, 22)
-            );
+            g2.setFont(new Font("Arial", Font.BOLD, 22));
 
             FontMetrics fm = g2.getFontMetrics();
 
-            int textX =
-                x + (w - fm.stringWidth(text)) / 2;
+            int textX = x + (w - fm.stringWidth(text)) / 2;
+            int textY = y + (h + fm.getAscent()) / 2 - 5;
 
-            int textY =
-                y + (h + fm.getAscent()) / 2 - 5;
-
-            g2.drawString(
-                text, textX, textY
-            );
+            g2.drawString(text, textX, textY);
         }
 
-        // Mouse click functionality
-        @Override
-        public void mouseClicked(MouseEvent e) {
+        // Button click functionality
+        void handleClick(MouseEvent e) {
 
-            int width = getWidth();
-            int height = getHeight();
-
-            int cardWidth = 550;
-            int cardHeight = 650;
-
-            int cardX = (width - cardWidth) / 2;
-            int cardY = (height - cardHeight) / 2;
-
-            int buttonY = cardY + 390;
-
-            int buttonWidth = 115;
-            int buttonHeight = 60;
-
-            int minusX = cardX + 70;
-            int resetX = cardX + 217;
-            int plusX = cardX + 365;
+            int cardX = (getWidth() - 550) / 2;
+            int buttonY = (getHeight() - 650) / 2 + 390;
 
             int x = e.getX();
             int y = e.getY();
 
-            if (y >= buttonY &&
-                y <= buttonY + buttonHeight) {
+            if (y >= buttonY && y <= buttonY + 60) {
 
-                // Minus button
-                if (x >= minusX &&
-                    x <= minusX + buttonWidth) {
-
+                if (x >= cardX + 70 && x <= cardX + 185) {
                     count = Math.max(0, count - 1);
                 }
 
-                // Reset button
-                else if (x >= resetX &&
-                         x <= resetX + buttonWidth) {
-
+                else if (x >= cardX + 217 && x <= cardX + 332) {
                     count = 0;
                 }
 
-                // Plus button
-                else if (x >= plusX &&
-                         x <= plusX + buttonWidth) {
-
+                else if (x >= cardX + 365 && x <= cardX + 480) {
                     count++;
                 }
             }
 
             repaint();
         }
-
-        // Mouse movement
-        @Override
-        public void mouseMoved(MouseEvent e) {
-
-            mouseX = e.getX();
-            mouseY = e.getY();
-
-            repaint();
-        }
-
-        @Override
-        public void mouseExited(MouseEvent e) {
-
-            mouseX = -1;
-            mouseY = -1;
-
-            repaint();
-        }
-
-        @Override
-        public void mousePressed(MouseEvent e) {}
-
-        @Override
-        public void mouseReleased(MouseEvent e) {}
-
-        @Override
-        public void mouseEntered(MouseEvent e) {}
-
-        @Override
-        public void mouseDragged(MouseEvent e) {}
     }
 
-    // Main method
     public static void main(String[] args) {
 
-        EventQueue.invokeLater(() -> {
-            new CounterApp();
-        });
+        EventQueue.invokeLater(() -> new CounterApp());
     }
 }
